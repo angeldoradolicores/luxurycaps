@@ -13,6 +13,9 @@ const MAX_PENDING_ORDERS_PER_CUSTOMER = 3
 // Debe coincidir con el tope de supabase-guest-checkout.sql (create_pending_order).
 const MAX_UNITS_PER_PRODUCT = 20
 
+// Versión vigente de Términos / Política de Privacidad que el cliente acepta al pagar.
+const TERMS_VERSION = '2026-11'
+
 const SHIPPING_RATES = { interrapidisimo: 17000, recoger: 0 } as const
 
 // Vigencia del enlace de pago de Wompi (el pedido pendiente expira a las 2 h)
@@ -33,6 +36,7 @@ const OrderSchema = z.object({
   shippingMethod: z.enum(['interrapidisimo', 'recoger']),
   promoCode: z.string().trim().max(40).optional().nullable(),
   paymentMethod: z.string().max(20).optional(),
+  acceptedTerms: z.literal(true),
   shippingInfo: z.object({
     name: z.string().trim().min(2).max(120),
     phone: z.string().trim().regex(/^[0-9+ ]{7,15}$/),
@@ -256,6 +260,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'No pudimos crear tu pedido, intenta de nuevo' }, { status: 500 })
     }
     const order = { id: orderId }
+
+    // Constancia de la aceptación de términos y autorización de datos (Ley 1581)
+    const { error: termsError } = await db
+      .from('orders')
+      .update({ terms_accepted_at: new Date().toISOString(), terms_version: TERMS_VERSION })
+      .eq('id', orderId)
+    if (termsError) {
+      // Sin constancia no se cobra: el pedido pendiente expira y libera el stock solo
+      console.error('[orders] terms acceptance', { code: termsError.code })
+      return NextResponse.json({ error: 'No pudimos crear tu pedido, intenta de nuevo' }, { status: 500 })
+    }
 
     // 5) Firma de integridad sobre el monto calculado en servidor
     // El enlace de pago caduca ANTES de que el pedido expire (2 h, expire_pending_orders):

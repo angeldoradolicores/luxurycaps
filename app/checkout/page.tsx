@@ -425,6 +425,7 @@ export default function CheckoutPage() {
           shippingMethod: selectedShipping,
           promoCode: appliedPromo?.code,
           paymentMethod: selectedPayment,
+          acceptedTerms,
         }),
       })
 
