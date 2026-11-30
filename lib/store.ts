@@ -400,7 +400,7 @@ export const useCartStore = create<CartStore>((set, get) => ({
         quantity,
         selected_color,
         selected_size,
-        product:products(*, product_images(url, sort_order))
+        product:products(*, product_images(url, sort_order), category:categories(name))
       `)
       .eq('user_id', currentUserId)
 
@@ -425,7 +425,7 @@ export const useCartStore = create<CartStore>((set, get) => ({
             price: item.product.price,
             original_price: item.product.original_price,
             images: imageUrls(item.product),
-            category: item.product.category || 'Premium',
+            category: item.product.category?.name || 'Premium',
             colors: item.product.colors || [],
             sizes: item.product.sizes || [],
             stock: item.product.stock || 0,
@@ -622,7 +622,7 @@ export const useFavoritesStore = create<FavoritesStore>((set, get) => ({
 
     const { data: dbFavs, error } = await supabase
       .from('favorites')
-      .select('product:products(*, product_images(url, sort_order))')
+      .select('product:products(*, product_images(url, sort_order), category:categories(name))')
       .eq('user_id', currentUserId)
 
     if (error) {
@@ -644,7 +644,7 @@ export const useFavoritesStore = create<FavoritesStore>((set, get) => ({
           price: f.product.price,
           original_price: f.product.original_price,
           images: imageUrls(f.product),
-          category: f.product.category || 'Premium',
+          category: f.product.category?.name || 'Premium',
           colors: f.product.colors || [],
           sizes: f.product.sizes || [],
           stock: f.product.stock || 0,

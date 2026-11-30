@@ -26,7 +26,7 @@ export async function GET() {
         quantity,
         selected_color,
         selected_size,
-        product:products(*, product_images(url, sort_order))
+        product:products(*, product_images(url, sort_order), category:categories(name))
       `)
       .eq('user_id', user.id)
 
@@ -47,7 +47,7 @@ export async function GET() {
           price: item.product.price,
           original_price: item.product.original_price,
           images: imageUrls(item.product),
-          category: item.product.category || 'Premium',
+          category: item.product.category?.name || 'Premium',
           colors: item.product.colors || [],
           sizes: item.product.sizes || [],
           stock: item.product.stock || 0,

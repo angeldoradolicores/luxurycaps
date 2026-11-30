@@ -104,14 +104,24 @@ export async function GET() {
 
     const { data: products, error } = await supabase
       .from('products')
-      .select('*')
+      .select('*, product_images(url, is_primary, sort_order), category:categories(name, slug)')
       .order('created_at', { ascending: false })
 
     if (error) {
       console.error('[admin/products] GET', { code: error.code })
       return NextResponse.json({ error: 'No se pudieron cargar los productos', products: [] }, { status: 500 })
     }
-    return NextResponse.json({ products: products || [] })
+    const list = (products || []).map((p: any) => {
+      const { product_images, ...rest } = p
+      return {
+        ...rest,
+        images: (product_images || [])
+          .sort((a: any, b: any) => (a.sort_order || 0) - (b.sort_order || 0))
+          .map((img: any) => img.url),
+        category: p.category?.name || 'Premium',
+      }
+    })
+    return NextResponse.json({ products: list })
   } catch (error) {
     console.error('[admin/products] GET error', { msg: (error as Error).message })
     return NextResponse.json({ error: 'Error interno', products: [] }, { status: 500 })
