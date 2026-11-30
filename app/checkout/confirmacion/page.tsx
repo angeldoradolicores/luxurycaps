@@ -263,7 +263,7 @@ function ConfirmacionContent() {
                     Envio
                   </h3>
                   <p className="text-sm text-muted-foreground">
-                    {order.shipping_method === 'recoger' ? 'Recoger en tienda' : order.shipping_method}
+                    {order.shipping_method === 'recoger' ? 'Envío a la ciudad de Pasto' : order.shipping_method === 'interrapidisimo' ? 'Envíos nacionales' : order.shipping_method}
                   </p>
                   {order.shipping_address && (
                     <p className="text-sm text-muted-foreground">

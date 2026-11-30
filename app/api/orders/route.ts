@@ -16,7 +16,7 @@ const MAX_UNITS_PER_PRODUCT = 20
 // Versión vigente de Términos / Política de Privacidad que el cliente acepta al pagar.
 const TERMS_VERSION = '2026-11'
 
-const SHIPPING_RATES = { interrapidisimo: 17000, recoger: 0 } as const
+const SHIPPING_RATES = { interrapidisimo: 17000, recoger: 10000 } as const
 
 // Vigencia del enlace de pago de Wompi (el pedido pendiente expira a las 2 h)
 const CHECKOUT_TTL_MS = 90 * 60 * 1000

@@ -18,7 +18,7 @@ export interface CheckoutDraft {
     phone: string
     city: string
     address: string
-    postalCode: string
+    addressDetails: string
   }
   selectedDepartment: string
   selectedShipping: string

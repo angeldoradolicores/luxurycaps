@@ -49,14 +49,8 @@ departmentsData.data.forEach((dept: { id: number; name: string }) => {
 });
 
 const shippingOptions = [
-  { id: 'interrapidisimo', name: 'InterRapidisimo', days: '2-3 dias', price: 17000, logo: '/images/interrapidisimo.png' },
-  { id: 'recoger', name: 'Recoger en Tienda', days: 'Disponible en 24h', price: 0, logo: null },
-]
-
-const paymentMethods = [
-  { id: 'CARD', name: 'Tarjeta de Crédito/Débito', icon: CreditCard, description: 'Visa, Mastercard, Amex' },
-  { id: 'NEQUI', name: 'Nequi', icon: Smartphone, description: 'Pago con tu celular' },
-  { id: 'PSE', name: 'PSE', icon: Building2, description: 'Débito bancario' },
+  { id: 'interrapidisimo', name: 'Envíos nacionales', days: '2-3 días', price: 17000, logo: null },
+  { id: 'recoger', name: 'Envío a la ciudad de Pasto', days: 'Entrega en Pasto', price: 10000, logo: null },
 ]
 
 export default function CheckoutPage() {
@@ -82,7 +76,7 @@ export default function CheckoutPage() {
     phone: '',
     city: '',
     address: '',
-    postalCode: '',
+    addressDetails: '',
   })
   const [selectedDepartment, setSelectedDepartment] = useState('');
   const [municipalities, setMunicipalities] = useState<string[]>([]);
@@ -91,7 +85,6 @@ export default function CheckoutPage() {
   const normalizeDigits = (value: string) => value.replace(/\D/g, '')
   const isValidEmail = (email: string) => email.trim() === '' ? false : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
   const isValidPhone = (phone: string) => phone.trim() === '' ? false : /^\d{7,15}$/.test(normalizeDigits(phone))
-  const isValidPostalCode = (postalCode: string) => postalCode.trim() === '' ? true : /^\d{4,10}$/.test(postalCode)
   
   const getEmailError = (email: string): string | null => {
     if (!email.trim()) return 'El correo es requerido'
@@ -105,11 +98,6 @@ export default function CheckoutPage() {
     return null
   }
   
-  const getPostalCodeError = (postalCode: string): string | null => {
-    if (postalCode.trim() === '') return null
-    if (!isValidPostalCode(postalCode)) return 'Código postal inválido (solo dígitos, 4-10 caracteres)'
-    return null
-  }
 
   const validateShippingInfo = (): boolean => {
     if (!shippingData.fullName.trim()) return false
@@ -117,9 +105,10 @@ export default function CheckoutPage() {
     if (!shippingData.phone.trim() || !isValidPhone(shippingData.phone)) return false
     if (!selectedDepartment || !shippingData.city.trim()) return false
     if (!shippingData.address.trim()) return false
-    if (!isValidPostalCode(shippingData.postalCode)) return false
     return true
   }
+
+  const isValidPostalCode = (postalCode: string) => postalCode.trim() === '' ? true : /^\d{4,10}$/.test(postalCode)
 
   const validateNewAddress = () => {
     if (!newAddress.full_name.trim() || !newAddress.street.trim() || !newAddress.city.trim() || !newAddress.state.trim() || !newAddress.postal_code.trim() || !newAddress.phone.trim()) {
@@ -273,7 +262,6 @@ export default function CheckoutPage() {
       city: address.city || '',
       address: address.street || '',
       phone: address.phone || prev.phone,
-      postalCode: address.postal_code || '',
     }))
   }
 
@@ -419,8 +407,7 @@ export default function CheckoutPage() {
             address: shippingData.address,
             city: shippingData.city,
             state: selectedDepartment,
-            postalCode: shippingData.postalCode || '000000',
-            notes: '',
+            notes: shippingData.addressDetails.trim(),
           },
           shippingMethod: selectedShipping,
           promoCode: appliedPromo?.code,
@@ -802,26 +789,15 @@ export default function CheckoutPage() {
                           </SelectContent>
                         </Select>
                       </div>
-                      <div className="space-y-1">
-                        <Label className="text-[10px] font-semibold uppercase tracking-wider text-titanium">Código Postal</Label>
+                      <div className="md:col-span-2 space-y-1">
+                        <Label className="text-[10px] font-semibold uppercase tracking-wider text-titanium">Apartamento, torre o referencias (opcional)</Label>
                         <Input
-                          inputMode="numeric"
-                          value={shippingData.postalCode}
-                          onChange={(e) => {
-                            const digits = normalizeDigits(e.target.value)
-                            setShippingData({ ...shippingData, postalCode: digits })
-                          }}
-                          maxLength={10}
-                          className={`bg-graphite border rounded-none text-white-diamond focus:border-gold-action h-12 text-sm placeholder:text-steel ${
-                            shippingData.postalCode.trim() && getPostalCodeError(shippingData.postalCode)
-                              ? 'border-destructive focus:border-destructive'
-                              : 'border-steel/30'
-                          }`}
-                          placeholder="110111"
+                          value={shippingData.addressDetails}
+                          onChange={(e) => setShippingData({ ...shippingData, addressDetails: e.target.value })}
+                          maxLength={200}
+                          className="bg-graphite border border-steel/30 rounded-none text-white-diamond focus:border-gold-action h-12 text-sm placeholder:text-steel"
+                          placeholder="Apto 402, Torre 2, portería, punto de referencia..."
                         />
-                        {shippingData.postalCode.trim() && getPostalCodeError(shippingData.postalCode) && (
-                          <p className="text-xs text-destructive mt-1">{getPostalCodeError(shippingData.postalCode)}</p>
-                        )}
                       </div>
                       <div className="md:col-span-2 space-y-1">
                         <Label className="text-[10px] font-semibold uppercase tracking-wider text-titanium">Dirección *</Label>
@@ -921,10 +897,10 @@ export default function CheckoutPage() {
                             <p className="text-titanium font-light">Ubicación</p>
                             <p className="text-white-diamond font-semibold">{shippingData.city}, {selectedDepartment}</p>
                           </div>
-                          {shippingData.postalCode && (
+                          {shippingData.addressDetails && (
                             <div>
-                              <p className="text-titanium font-light">Código Postal</p>
-                              <p className="text-white-diamond font-semibold">{shippingData.postalCode}</p>
+                              <p className="text-titanium font-light">Apartamento / referencias</p>
+                              <p className="text-white-diamond font-semibold">{shippingData.addressDetails}</p>
                             </div>
                           )}
                         </div>
@@ -944,63 +920,6 @@ export default function CheckoutPage() {
                         </div>
                       </div>
                     </div>
-
-                    <h2 className="text-sm font-display font-semibold uppercase tracking-widest text-white-diamond flex items-center gap-2 border-b border-steel/10 pb-3 mb-6">
-                      <CreditCard className="w-4 h-4 text-gold-action" />
-                      Método de Pago
-                    </h2>
-
-                    {/* Payment Method Selection */}
-                    <RadioGroup value={selectedPayment} onValueChange={setSelectedPayment}>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        {paymentMethods.map((method) => (
-                          <div
-                            key={method.id}
-                            className={`flex flex-col items-center p-5 rounded-none border cursor-pointer transition-all ${
-                              selectedPayment === method.id
-                                ? 'border-gold-action bg-gold-action/10'
-                                : 'border-steel/30 bg-graphite/30 hover:border-gold-action/40'
-                            }`}
-                            onClick={() => setSelectedPayment(method.id)}
-                          >
-                            <RadioGroupItem value={method.id} id={method.id} className="sr-only" />
-                            <method.icon className={`w-6 h-6 mb-3 ${selectedPayment === method.id ? 'text-gold-action' : 'text-chrome'}`} />
-                            <p className="font-semibold text-xs uppercase tracking-wider text-white-diamond text-center mb-1">{method.name}</p>
-                            <p className="text-[10px] text-titanium font-light text-center">{method.description}</p>
-                          </div>
-                        ))}
-                      </div>
-                    </RadioGroup>
-
-                    {/* Tarjeta / Nequi: los datos se ingresan SOLO en el checkout seguro de Wompi */}
-                    {(selectedPayment === 'CARD' || selectedPayment === 'NEQUI') && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        className="p-5 rounded-none border border-steel/30 bg-graphite/40 shadow-xl"
-                      >
-                        <p className="text-xs text-titanium leading-relaxed font-light">
-                          {selectedPayment === 'CARD'
-                            ? 'Serás redirigido al checkout seguro de Wompi para ingresar los datos de tu tarjeta. Nosotros nunca vemos ni almacenamos tu tarjeta.'
-                            : 'Serás redirigido al checkout seguro de Wompi, donde ingresarás tu número Nequi y confirmarás el pago desde tu app.'}
-                        </p>
-                      </motion.div>
-                    )}
-
-                    {/* PSE Info */}
-                    {selectedPayment === 'PSE' && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        className="p-5 rounded-none border border-steel/30 bg-graphite/40 shadow-xl"
-                      >
-                        <p className="text-xs text-titanium leading-relaxed font-light">
-                          Serás redirigido de forma segura a la plataforma de PSE para autorizar el débito directo desde tu cuenta bancaria.
-                        </p>
-                      </motion.div>
-                    )}
 
                     <div className="flex items-start gap-3 pt-4">
                       <Checkbox
@@ -1077,7 +996,7 @@ export default function CheckoutPage() {
                   </div>
                   <div className="flex justify-between text-titanium">
                     <span>Envío</span>
-                    <span className="text-white-diamond">{shippingCost > 0 ? formatPrice(shippingCost) : selectedShipping === 'recoger' ? 'Gratis' : 'Por calcular'}</span>
+                    <span className="text-white-diamond">{shippingCost > 0 ? formatPrice(shippingCost) : 'Por calcular'}</span>
                   </div>
                   {appliedPromo && (
                     <div className="flex justify-between text-xs text-gold-action">
