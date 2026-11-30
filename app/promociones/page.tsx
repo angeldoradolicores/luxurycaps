@@ -73,7 +73,7 @@ export default function PromocionesPage() {
       </section>
 
       {/* Trust & Policy Grid */}
-      <section className="py-20 bg-obsidian">
+      {/* <section className="py-20 bg-obsidian">
         <div className="container mx-auto px-4 max-w-7xl">
           <div className="grid md:grid-cols-3 gap-8">
             {trustPromoCards.map((promo, index) => {
@@ -104,16 +104,15 @@ export default function PromocionesPage() {
             })}
           </div>
         </div>
-      </section>
+      </section> */}
 
       {/* Products on Sale Grid */}
       <section className="py-24 bg-carbon border-t border-steel/20">
         <div className="container mx-auto px-4 max-w-7xl">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6 mb-16">
             <div>
-              <div className="flex items-center gap-2 text-gold-action mb-2">
+              <div className="flex items-center gap-2 text-gold-action mb-2"> 
                 <TrendingUp className="w-4 h-4" />
-                <span className="text-[10px] font-bold uppercase tracking-wider font-sans">Hot Deals</span>
               </div>
               <h2 className="text-2xl md:text-3xl font-display font-semibold text-white-diamond uppercase tracking-wide">Gorras en Oferta</h2>
             </div>

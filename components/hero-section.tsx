@@ -265,11 +265,11 @@ export function HeroSection() {
                 }}
                 onMouseEnter={e => {
                   (e.currentTarget as HTMLButtonElement).style.borderColor = '#C9CDD2'
-                  ;(e.currentTarget as HTMLButtonElement).style.color = '#F8F9FB'
+                    ; (e.currentTarget as HTMLButtonElement).style.color = '#F8F9FB'
                 }}
                 onMouseLeave={e => {
                   (e.currentTarget as HTMLButtonElement).style.borderColor = '#161616'
-                  ;(e.currentTarget as HTMLButtonElement).style.color = '#C9CDD2'
+                    ; (e.currentTarget as HTMLButtonElement).style.color = '#C9CDD2'
                 }}
               >
                 Nuevos Lanzamientos
@@ -298,7 +298,7 @@ export function HeroSection() {
             className="grid grid-cols-3 gap-px"
             style={{ border: '1px solid #1a1a1a' }}
           >
-            {[
+            {/* {[
               { value: '50+', label: 'Diseños' },
               { value: '24h', label: 'Despacho' },
               { value: '100%', label: 'Satisfacción' },
@@ -330,7 +330,7 @@ export function HeroSection() {
                   {stat.label}
                 </span>
               </motion.div>
-            ))}
+            ))} */}
           </motion.div>
         </div>
       </motion.div>
