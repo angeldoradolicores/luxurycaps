@@ -1,3 +1,4 @@
+import { imageUrls } from '@/lib/product-images'
 import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 
@@ -25,7 +26,7 @@ export async function GET() {
         quantity,
         selected_color,
         selected_size,
-        product:products(*)
+        product:products(*, product_images(url, sort_order))
       `)
       .eq('user_id', user.id)
 
@@ -45,7 +46,7 @@ export async function GET() {
           description: item.product.description,
           price: item.product.price,
           original_price: item.product.original_price,
-          images: item.product.images || [],
+          images: imageUrls(item.product),
           category: item.product.category || 'Premium',
           colors: item.product.colors || [],
           sizes: item.product.sizes || [],

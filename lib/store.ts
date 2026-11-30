@@ -1,3 +1,4 @@
+import { imageUrls } from '@/lib/product-images'
 import { create } from 'zustand'
 import { createClient } from './supabase/client'
 import { User as SupabaseUser } from '@supabase/supabase-js'
@@ -399,7 +400,7 @@ export const useCartStore = create<CartStore>((set, get) => ({
         quantity,
         selected_color,
         selected_size,
-        product:products(*)
+        product:products(*, product_images(url, sort_order))
       `)
       .eq('user_id', currentUserId)
 
@@ -423,7 +424,7 @@ export const useCartStore = create<CartStore>((set, get) => ({
             description: item.product.description,
             price: item.product.price,
             original_price: item.product.original_price,
-            images: item.product.images || [],
+            images: imageUrls(item.product),
             category: item.product.category || 'Premium',
             colors: item.product.colors || [],
             sizes: item.product.sizes || [],
@@ -621,7 +622,7 @@ export const useFavoritesStore = create<FavoritesStore>((set, get) => ({
 
     const { data: dbFavs, error } = await supabase
       .from('favorites')
-      .select('product:products(*)')
+      .select('product:products(*, product_images(url, sort_order))')
       .eq('user_id', currentUserId)
 
     if (error) {
@@ -642,7 +643,7 @@ export const useFavoritesStore = create<FavoritesStore>((set, get) => ({
           description: f.product.description,
           price: f.product.price,
           original_price: f.product.original_price,
-          images: f.product.images || [],
+          images: imageUrls(f.product),
           category: f.product.category || 'Premium',
           colors: f.product.colors || [],
           sizes: f.product.sizes || [],

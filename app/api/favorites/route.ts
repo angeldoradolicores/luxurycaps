@@ -1,3 +1,4 @@
+import { imageUrls } from '@/lib/product-images'
 import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 
@@ -18,7 +19,7 @@ export async function GET() {
 
     const { data: dbFavs, error } = await supabase
       .from('favorites')
-      .select('product:products(*)')
+      .select('product:products(*, product_images(url, sort_order))')
       .eq('user_id', user.id)
 
     if (error) {
@@ -35,7 +36,7 @@ export async function GET() {
         description: f.product.description,
         price: f.product.price,
         original_price: f.product.original_price,
-        images: f.product.images || [],
+        images: imageUrls(f.product),
         category: f.product.category || 'Premium',
         colors: f.product.colors || [],
         sizes: f.product.sizes || [],
