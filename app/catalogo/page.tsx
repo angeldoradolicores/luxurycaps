@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo, useEffect, Suspense } from 'react'
+import { useState, useMemo, useEffect, useRef, Suspense } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import Link from 'next/link'
@@ -51,6 +51,16 @@ function CatalogoContent() {
     return [{ slug: 'Todos', label: 'Todos' }, ...sorted.map((c) => ({ slug: c.slug, label: c.name }))]
   }, [adminCategories])
   const router = useRouter()
+
+  // Por defecto (sin ?category=) se muestra la primera categoría bélica, una sola vez
+  const defaultApplied = useRef(false)
+  useEffect(() => {
+    if (loadingCategories || defaultApplied.current) return
+    defaultApplied.current = true
+    if (searchParams.get('category')) return
+    const belica = categoryOptions.find((o) => /^gorras b[eé]licas/i.test(o.label))
+    if (belica) setSelectedCategory(belica.slug)
+  }, [loadingCategories, categoryOptions, searchParams])
 
   useEffect(() => {
     if (loadingCategories) return
@@ -202,8 +212,8 @@ function CatalogoContent() {
       <section className="py-10 relative z-10">
         <div className="container mx-auto px-4 max-w-7xl">
           
-          {/* Level 1: Category Selector (Desktop) */}
-          <div className="hidden lg:block mb-8 border-b border-steel/10 pb-4">
+          {/* Level 1: Category Selector */}
+          <div className="mb-6 lg:mb-8 border-b border-steel/10 pb-4">
             <CategoryScroller options={categoryOptions} selected={selectedCategory} onSelect={setSelectedCategory} />
           </div>
 
@@ -229,7 +239,7 @@ function CatalogoContent() {
               {/* Mobile Filters Toggle */}
               <Button
                 variant="outline"
-                className="lg:hidden border-steel/30 text-chrome hover:border-gold-action hover:bg-gold-action/5 rounded-none text-xs uppercase tracking-wider font-medium px-4 h-10"
+                className="hidden border-steel/30 text-chrome hover:border-gold-action hover:bg-gold-action/5 rounded-none text-xs uppercase tracking-wider font-medium px-4 h-10"
                 onClick={() => setShowFilters(!showFilters)}
               >
                 <Filter className="w-3.5 h-3.5 mr-2" />

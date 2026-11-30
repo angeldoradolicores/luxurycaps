@@ -269,7 +269,7 @@ export default function ProductoPage({ params }: { params: Promise<{ id: string 
               </div>
 
               <p className="mt-6 text-titanium text-sm leading-relaxed font-sans font-light">
-                {product.description}
+                {product.description.replace(/\s*Consulta disponibilidad de colores y tallas\.?/gi, '').trim()}
               </p>
 
               {/* Color Selection */}
@@ -318,9 +318,6 @@ export default function ProductoPage({ params }: { params: Promise<{ id: string 
                       <Plus className="w-3 h-3" />
                     </button>
                   </div>
-                  <span className="text-xs text-titanium font-sans font-light">
-                    {product.stock} piezas disponibles
-                  </span>
                 </div>
               </div>
 
