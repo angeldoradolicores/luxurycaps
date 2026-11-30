@@ -14,6 +14,7 @@ import { Navbar } from '@/components/navbar'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Checkbox } from '@/components/ui/checkbox'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { toast } from 'sonner'
 import {
@@ -63,6 +64,7 @@ export default function CheckoutPage() {
   const { user, isInitialized } = useAuthStore()
   const cartTotal = total()
   const [step, setStep] = useState(1)
+  const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [promoCode, setPromoCode] = useState('')
   const [appliedPromo, setAppliedPromo] = useState<{
@@ -377,6 +379,11 @@ export default function CheckoutPage() {
 
   // Complete order
   const handleCompleteOrder = async () => {
+    if (!acceptedTerms) {
+      toast.error('Debes aceptar los términos y la política de tratamiento de datos para pagar')
+      return
+    }
+
     if (!validateShippingInfo()) {
       toast.error('Por favor completa todos los campos de envío con datos válidos')
       setStep(2)
@@ -994,13 +1001,29 @@ export default function CheckoutPage() {
                       </motion.div>
                     )}
 
+                    <div className="flex items-start gap-3 pt-4">
+                      <Checkbox
+                        id="accept-terms"
+                        checked={acceptedTerms}
+                        onCheckedChange={(v) => setAcceptedTerms(v === true)}
+                        className="mt-0.5"
+                      />
+                      <Label htmlFor="accept-terms" className="text-xs text-titanium leading-relaxed font-light cursor-pointer">
+                        He leído y acepto los{' '}
+                        <Link href="/terminos" target="_blank" className="text-gold-action underline">Términos y Condiciones</Link>
+                        {' '}y autorizo el tratamiento de mis datos personales conforme a la{' '}
+                        <Link href="/privacidad" target="_blank" className="text-gold-action underline">Política de Privacidad</Link>
+                        {' '}(Ley 1581 de 2012).
+                      </Label>
+                    </div>
+
                     <div className="flex gap-4 pt-4">
                       <Button variant="outline" onClick={() => setStep(2)} className="flex-1 border-steel/50 text-chrome hover:bg-graphite rounded-none text-xs uppercase tracking-widest font-semibold py-6">
                         Atrás
                       </Button>
                       <Button
                         onClick={handleCompleteOrder}
-                        disabled={isLoading}
+                        disabled={isLoading || !acceptedTerms}
                         className="flex-grow btn-luxury rounded-none text-xs uppercase tracking-widest font-semibold py-6"
                       >
                         {isLoading ? (
