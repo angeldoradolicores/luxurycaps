@@ -85,7 +85,7 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
       initial={{ opacity: 0, y: 30 }}
       whileHover={{ rotateX: 3, rotateY: -3, scale: 1.01 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.7, delay: index * 0.08, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.7, delay: Math.min(index, 7) * 0.05, ease: [0.22, 1, 0.36, 1] }}
       className="group"
       style={{ transformStyle: 'preserve-3d' }}
     >
@@ -125,7 +125,9 @@ export function ProductCard({ product, index = 0 }: ProductCardProps) {
               style={{
                 transform: isHovered ? 'scale(1.07)' : 'scale(1)',
               }}
-              loading="lazy"
+              priority={index < 4}
+              loading={index < 8 ? 'eager' : 'lazy'}
+              quality={80}
             />
 
             {/* Overlay gradiente al hover */}
