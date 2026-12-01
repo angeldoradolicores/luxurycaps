@@ -1,8 +1,9 @@
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { NextResponse } from 'next/server'
-import { generateWompiSignature } from '@/lib/wompi'
+import { generateWompiSignature, createPaymentLink } from '@/lib/wompi'
 import crypto from 'crypto'
+import { resolveMerchant } from '@/lib/merchants'
 import { z } from 'zod'
 import { checkRateLimit, limitByIp, tooManyRequests } from '@/lib/rate-limit'
 
@@ -61,8 +62,9 @@ export async function POST(request: Request) {
     const { items, shippingInfo, shippingMethod, promoCode } = parsed.data
 
     const wompiPublicKey = process.env.NEXT_PUBLIC_WOMPI_PUBLIC_KEY
-    const siteUrl =
-      process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '')
+    // Comercio (nombre, logo y dominio de retorno) según el dominio desde el que se compra
+    const merchant = resolveMerchant(request)
+    const siteUrl = merchant.siteUrl
     if (
       !process.env.NEXT_PUBLIC_SUPABASE_URL ||
       !process.env.SUPABASE_SERVICE_ROLE_KEY ||
@@ -290,11 +292,39 @@ export async function POST(request: Request) {
       'customer-data:full-name': shippingInfo.name,
       'customer-data:phone-number': shippingInfo.phone.replace(/\D/g, ''),
     }
-    const checkoutUrl =
+    let checkoutUrl =
       'https://checkout.wompi.co/p/?' +
       Object.entries(query)
         .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
         .join('&')
+
+    // Link de pago dinámico con la marca Urban Crown (activable con WOMPI_PAYMENT_LINKS=true).
+    // Cualquier fallo cae al checkout firmado de arriba: el cliente nunca se queda sin poder pagar.
+    if (process.env.WOMPI_PAYMENT_LINKS === 'true' && process.env.WOMPI_PRIVATE_KEY) {
+      try {
+        const link = await createPaymentLink({
+          brandName: merchant.name,
+          orderNumber,
+          amountInCents,
+          expiresAt: new Date(expirationTime),
+          redirectUrl: `${siteUrl}/checkout/confirmacion?ref=${order.id}`,
+          imageUrl: `${siteUrl}${merchant.logo}`,
+        })
+        const { error: linkError } = await db
+          .from('orders')
+          .update({ wompi_payment_link_id: link.id, merchant: merchant.key })
+          .eq('id', order.id)
+          .eq('status', 'pending')
+        if (linkError) {
+          // Sin el id guardado no podríamos asociar el pago: se usa el checkout normal
+          console.error('[orders] guardar payment link', { code: linkError.code })
+        } else {
+          checkoutUrl = link.url
+        }
+      } catch (e) {
+        console.error('[orders] payment link falló, se usa el checkout normal', { msg: (e as Error).message })
+      }
+    }
 
     return NextResponse.json({ success: true, orderId: order.id, total, checkoutUrl })
   } catch (error) {

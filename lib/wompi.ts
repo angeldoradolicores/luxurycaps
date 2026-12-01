@@ -33,6 +33,7 @@ export interface WompiTransaction {
     }
     [key: string]: any
   }
+  payment_link_id?: string | null
   status: 'PENDING' | 'APPROVED' | 'DECLINED' | 'VOIDED' | 'ERROR'
   status_message?: string
   created_at: string
@@ -135,6 +136,66 @@ export async function createTransaction(params: {
 // fetch con timeout y sin cache para todas las llamadas a Wompi
 function wompiFetch(url: string, init: RequestInit = {}, timeoutMs = 8000) {
   return fetch(url, { ...init, cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) })
+}
+
+const PAYMENT_LINK_ID_RE = /^[A-Za-z0-9_-]{3,64}$/
+
+export function paymentLinkUrl(linkId: string): string {
+  return `https://checkout.wompi.co/l/${encodeURIComponent(linkId)}`
+}
+
+/**
+ * Crea un link de pago de un solo uso para UN pedido. El monto sale del pedido (servidor),
+ * nunca del navegador. No se reintenta: la creación no es idempotente y un reintento tras
+ * un timeout podría dejar links huérfanos. El llamador debe tener un plan B.
+ */
+export async function createPaymentLink(params: {
+  /** Nombre del comercio que ve el cliente en el checkout de Wompi */
+  brandName: string
+  orderNumber: string
+  amountInCents: number
+  expiresAt: Date
+  redirectUrl: string
+  imageUrl?: string
+}): Promise<{ id: string; url: string }> {
+  if (!WOMPI_PRIVATE_KEY) throw new Error('WOMPI_PRIVATE_KEY no configurada')
+  if (!Number.isSafeInteger(params.amountInCents) || params.amountInCents < 150000) {
+    throw new Error('Monto inválido para el link de pago')
+  }
+  const body: Record<string, unknown> = {
+    name: params.brandName,
+    description: `Pedido ${params.orderNumber}`.slice(0, 120),
+    single_use: true,
+    collect_shipping: false,
+    currency: 'COP',
+    amount_in_cents: params.amountInCents,
+    sku: params.orderNumber.slice(0, 36),
+    // ISO 8601 UTC sin milisegundos
+    expires_at: params.expiresAt.toISOString().replace(/\.\d{3}Z$/, 'Z'),
+    redirect_url: params.redirectUrl,
+  }
+  if (params.imageUrl) body.image_url = params.imageUrl
+
+  const response = await wompiFetch(`${WOMPI_API_URL}/payment_links`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${WOMPI_PRIVATE_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) {
+    const error = await response.json().catch(() => null)
+    console.error('[wompi] Payment link error', { status: response.status, type: error?.error?.type })
+    throw new Error(`Wompi respondió ${response.status} al crear el link de pago`)
+  }
+  const data = await response.json().catch(() => null)
+  const d = data?.data
+  // Se valida todo lo que viene de Wompi antes de usarlo en una URL o guardarlo.
+  if (
+    typeof d?.id !== 'string' || !PAYMENT_LINK_ID_RE.test(d.id) ||
+    d.amount_in_cents !== params.amountInCents || d.single_use !== true || d.active === false
+  ) {
+    throw new Error('Respuesta inesperada de Wompi al crear el link de pago')
+  }
+  return { id: d.id, url: paymentLinkUrl(d.id) }
 }
 
 // Get transaction status (fuente de verdad: API de Wompi)

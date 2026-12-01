@@ -398,50 +398,50 @@ export function CuratedSection() {
   )
 }
 
-// export function BrandsSection() {
-//   const ref = useRef(null)
-//   const isInView = useInView(ref, { once: true, margin: '-60px' })
+export function BrandsSection() {
+  const ref = useRef(null)
+  const isInView = useInView(ref, { once: true, margin: '-60px' })
 
-//   return (
-//     <section
-//       ref={ref}
-//       className="py-14"
-//       style={{
-//         background: '#0D0D0D',
-//         borderTop: '1px solid #1a1a1a',
-//         borderBottom: '1px solid #1a1a1a',
-//       }}
-//     >
-//       <div className="container mx-auto px-4">
-//         <motion.div
-//           initial={{ opacity: 0 }}
-//           animate={isInView ? { opacity: 1 } : { opacity: 0 }}
-//           transition={{ duration: 0.8 }}
-//           className="flex flex-wrap items-center justify-center gap-10 md:gap-20"
-//         >
-//           {['SUPREME', 'NEW ERA', 'NIKE', 'ADIDAS', 'JORDAN'].map((brand, index) => (
-//             <motion.span
-//               key={brand}
-//               initial={{ opacity: 0 }}
-//               animate={isInView ? { opacity: 1 } : { opacity: 0 }}
-//               transition={{ duration: 0.6, delay: index * 0.1 }}
-//               className="text-lg md:text-2xl font-black uppercase tracking-[0.25em] cursor-default transition-colors duration-300"
-//               style={{
-//                 fontFamily: 'var(--font-cinzel)',
-//                 color: '#1a1a1a',
-//                 letterSpacing: '0.25em',
-//               }}
-//               onMouseEnter={e => (e.currentTarget as HTMLSpanElement).style.color = '#DDE8F5'}
-//               onMouseLeave={e => (e.currentTarget as HTMLSpanElement).style.color = '#1a1a1a'}
-//             >
-//               {brand}
-//             </motion.span>
-//           ))}
-//         </motion.div>
-//       </div>
-//     </section>
-//   )
-// }
+  return (
+    <section
+      ref={ref}
+      className="py-14"
+      style={{
+        background: '#0D0D0D',
+        borderTop: '1px solid #1a1a1a',
+        borderBottom: '1px solid #1a1a1a',
+      }}
+    >
+      <div className="container mx-auto px-4">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={isInView ? { opacity: 1 } : { opacity: 0 }}
+          transition={{ duration: 0.8 }}
+          className="flex flex-wrap items-center justify-center gap-10 md:gap-20"
+        >
+          {['SUPREME', 'NEW ERA', 'NIKE', 'ADIDAS', 'JORDAN'].map((brand, index) => (
+            <motion.span
+              key={brand}
+              initial={{ opacity: 0 }}
+              animate={isInView ? { opacity: 1 } : { opacity: 0 }}
+              transition={{ duration: 0.6, delay: index * 0.1 }}
+              className="text-lg md:text-2xl font-black uppercase tracking-[0.25em] cursor-default transition-colors duration-300"
+              style={{
+                fontFamily: 'var(--font-cinzel)',
+                color: '#1a1a1a',
+                letterSpacing: '0.25em',
+              }}
+              onMouseEnter={e => (e.currentTarget as HTMLSpanElement).style.color = '#DDE8F5'}
+              onMouseLeave={e => (e.currentTarget as HTMLSpanElement).style.color = '#1a1a1a'}
+            >
+              {brand}
+            </motion.span>
+          ))}
+        </motion.div>
+      </div>
+    </section>
+  )
+}
 
 export function PromoBanner() {
   const ref = useRef(null)

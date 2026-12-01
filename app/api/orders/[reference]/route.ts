@@ -1,14 +1,14 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { getTransaction, generateWompiSignature } from '@/lib/wompi'
-import { applyWompiTransaction } from '@/lib/payments'
+import { getTransaction, generateWompiSignature, paymentLinkUrl } from '@/lib/wompi'
+import { applyWompiTransaction, resolveOrderIdForTransaction } from '@/lib/payments'
 import { limitByIp } from '@/lib/rate-limit'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 // Solo campos no sensibles: nada de dirección, teléfono ni email
 const PUBLIC_FIELDS =
-  'id, order_number, status, subtotal, shipping_cost, discount, total, shipping_method, created_at, wompi_transaction_id, payment_issue, items:order_items(product_name, product_image, price, quantity, color, size)'
+  'id, order_number, status, subtotal, shipping_cost, discount, total, shipping_method, created_at, wompi_transaction_id, wompi_payment_link_id, payment_issue, items:order_items(product_name, product_image, price, quantity, color, size)'
 
 export async function GET(
   request: Request,
@@ -43,7 +43,7 @@ export async function GET(
       try {
         const tx = await getTransaction(txId)
         // La transacción debe pertenecer a ESTA orden; el monto lo valida applyWompiTransaction
-        if (tx.reference === order.id) {
+        if ((await resolveOrderIdForTransaction(tx)) === order.id) {
           transactionStatus = tx.status
           transactionMessage = tx.status_message
           const result = await applyWompiTransaction(tx)
@@ -84,9 +84,12 @@ export async function GET(
         'signature:integrity': generateWompiSignature(reference, amount, 'COP', expiresAt.toISOString()),
         'expiration-time': expiresAt.toISOString(), 'redirect-url': `${siteUrl}/checkout/confirmacion?ref=${reference}`,
       })
-      retryCheckoutUrl = `https://checkout.wompi.co/p/?${query}`
+      // Pedido con link dinámico: se reintenta con el MISMO link (single_use solo se consume al aprobarse)
+      retryCheckoutUrl = order.wompi_payment_link_id
+        ? paymentLinkUrl(order.wompi_payment_link_id)
+        : `https://checkout.wompi.co/p/?${query}`
     }
-    const { wompi_transaction_id: _omit, payment_issue, ...publicOrder } = order
+    const { wompi_transaction_id: _omit, wompi_payment_link_id: _link, payment_issue, ...publicOrder } = order
     return NextResponse.json({ ...publicOrder, paymentReview: Boolean(payment_issue), transactionStatus, transactionMessage, retryCheckoutUrl })
   } catch (error) {
     console.error('[orders/reference] Error', { msg: (error as Error).message })

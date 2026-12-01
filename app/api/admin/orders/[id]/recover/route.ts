@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { getAdmin, UUID_RE } from '@/lib/supabase/require-admin'
 import { getTransaction } from '@/lib/wompi'
+import { resolveOrderIdForTransaction } from '@/lib/payments'
 import { schedulePaymentConfirmed } from '@/lib/payments'
 
 const RECOVERY_ERRORS: Record<string, string> = {
@@ -43,7 +44,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     let legacyFailedTxId: string | null = null
     try {
       tx = await getTransaction(txId)
-      if (tx.id !== txId || tx.reference !== id || tx.status !== 'APPROVED' || tx.currency !== 'COP'
+      if (tx.id !== txId || (await resolveOrderIdForTransaction(tx)) !== id || tx.status !== 'APPROVED' || tx.currency !== 'COP'
           || tx.amount_in_cents !== Math.round(Number(order.total) * 100)) {
         return NextResponse.json({ error: 'Wompi debe confirmar un pago aprobado para este pedido, por el monto exacto en COP.' }, { status: 409 })
       }
@@ -52,7 +53,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           return NextResponse.json({ error: RECOVERY_ERRORS.LEGACY_CANCELLATION_UNKNOWN }, { status: 409 })
         }
         const previous = await getTransaction(order.wompi_transaction_id)
-        if (previous.id !== order.wompi_transaction_id || previous.reference !== id
+        if (previous.id !== order.wompi_transaction_id || (await resolveOrderIdForTransaction(previous)) !== id
             || !['DECLINED', 'ERROR'].includes(previous.status)) {
           return NextResponse.json({ error: RECOVERY_ERRORS.LEGACY_CANCELLATION_UNKNOWN }, { status: 409 })
         }

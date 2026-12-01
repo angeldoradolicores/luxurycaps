@@ -7,16 +7,35 @@ export type ApplyResult = 'updated' | 'noop' | 'not_found' | 'mismatch' | 'flagg
 
 const ORDER_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+/**
+ * Devuelve el pedido al que pertenece una transacción de Wompi, o null.
+ * - Pago por link dinámico: se identifica por payment_link_id (guardado al crear el link);
+ *   el `reference` lo genera Wompi y no se usa.
+ * - Checkout normal: la referencia es el id del pedido.
+ * Una transacción con payment_link_id desconocido nunca cae al método por referencia.
+ */
+export async function resolveOrderIdForTransaction(tx: WompiTransaction): Promise<string | null> {
+  if (tx.payment_link_id) {
+    if (!/^[\w-]{3,64}$/.test(tx.payment_link_id)) return null
+    const { data, error } = await createAdminClient()
+      .from('orders').select('id').eq('wompi_payment_link_id', tx.payment_link_id).maybeSingle()
+    if (error) throw error
+    return data?.id ?? null
+  }
+  return typeof tx.reference === 'string' && ORDER_ID_RE.test(tx.reference) ? tx.reference : null
+}
+
 /** Sólo acepta transacciones obtenidas de la API de Wompi por el llamador.
  * Intento, pedido, stock y cupón se procesan bajo un único bloqueo en PostgreSQL.
  */
 export async function applyWompiTransaction(tx: WompiTransaction): Promise<ApplyResult> {
   // Cobros de la cuenta Wompi que no son pedidos de la tienda (p. ej. links de pago del
   // panel con otra referencia): sin esto el cast a uuid falla y Wompi reintenta para siempre.
-  if (typeof tx.reference !== 'string' || !ORDER_ID_RE.test(tx.reference)) return 'not_found'
+  const orderId = await resolveOrderIdForTransaction(tx)
+  if (!orderId) return 'not_found'
   const db = createAdminClient()
   const { data, error } = await db.rpc('apply_wompi_transaction', {
-    p_order_id: tx.reference,
+    p_order_id: orderId,
     p_tx_id: tx.id,
     p_status: tx.status,
     p_amount: tx.amount_in_cents,
@@ -27,7 +46,7 @@ export async function applyWompiTransaction(tx: WompiTransaction): Promise<Apply
   })
   if (error) throw error
   const result = data as ApplyResult
-  if (result === 'updated') schedulePaymentConfirmed(tx.reference)
+  if (result === 'updated') schedulePaymentConfirmed(orderId)
   return result
 }
 
