@@ -28,15 +28,32 @@ const cormorant = Cormorant_Garamond({
   weight: ['300', '400', '500', '600', '700'],
 })
 
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://urbancrown.vercel.app').replace(/\/$/, '')
+const SHARE_TITLE = 'Urban Crown | Gorras Luxury Streetwear'
+const SHARE_DESCRIPTION =
+  'Gorras exclusivas que fusionan el lujo con la cultura streetwear. Envíos a toda Colombia y pago seguro.'
+
 export const metadata: Metadata = {
+  // Hace absolutas las URLs de las imágenes: WhatsApp y otras redes no aceptan rutas relativas
+  metadataBase: new URL(SITE_URL),
   title: 'Urban Crown | Luxury Streetwear Premium Caps',
   description: 'Gorras exclusivas que fusionan el lujo contemporáneo con la esencia de la cultura streetwear. Diseños seleccionados para quienes valoran la autenticidad.',
   keywords: ['gorras', 'streetwear', 'urban', 'luxury', 'premium', 'caps', 'Urban Crown', 'Colombia', 'street culture'],
   authors: [{ name: 'Urban Crown' }],
   openGraph: {
-    title: 'Urban Crown | Luxury Streetwear',
-    description: 'Donde el lujo y la calle se encuentran. Colecciones exclusivas.',
+    title: SHARE_TITLE,
+    description: SHARE_DESCRIPTION,
+    url: '/',
+    siteName: 'Urban Crown',
+    locale: 'es_CO',
     type: 'website',
+    images: [{ url: '/og-image.jpg', width: 1200, height: 630, alt: 'Urban Crown' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: SHARE_TITLE,
+    description: SHARE_DESCRIPTION,
+    images: ['/og-image.jpg'],
   },
 }
 
